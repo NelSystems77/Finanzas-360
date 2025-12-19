@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanzas 360 - PWA</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="brand">
+            <img src="logo1.png" alt="Logo" class="app-logo">
+            <h1>Finanzas 360</h1>
+        </div>
+        <div class="context-selector">
+            <select id="financeContext">
+                <option value="personal">👤 Personal</option>
+                <option value="familiar">👨‍👩‍👧‍👦 Familiar</option>
+                <option value="empresarial">🏢 Empresarial</option>
+            </select>
+        </div>
+    </header>
+
+    <main class="container">
+        
+        <section id="dashboard" class="active-section">
+            <div class="welcome-card">
+                <div class="card-header-flex">
+                    <h2>Resumen General</h2>
+                    <button id="toggleCurrencyBtn" class="btn-sm" onclick="toggleBaseCurrency()">
+                        Ver en: <span id="currencyLabel">₡</span>
+                    </button>
+                </div>
+                <p id="currentDate">Cargando fecha...</p>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="card kpi income">
+                    <span class="material-icons-round">trending_up</span>
+                    <div class="kpi-data">
+                        <small>Ingresos</small>
+                        <h3 id="totalIncome">$0.00</h3>
+                    </div>
+                </div>
+                <div class="card kpi expense">
+                    <span class="material-icons-round">trending_down</span>
+                    <div class="kpi-data">
+                        <small>Gastos</small>
+                        <h3 id="totalExpense">$0.00</h3>
+                    </div>
+                </div>
+                <div class="card kpi balance">
+                    <span class="material-icons-round">account_balance_wallet</span>
+                    <div class="kpi-data">
+                        <small>Flujo de Caja</small>
+                        <h3 id="totalBalance">$0.00</h3>
+                    </div>
+                </div>
+                <div class="card kpi ratio">
+                    <span class="material-icons-round">pie_chart</span>
+                    <div class="kpi-data">
+                        <small>% Ahorro</small>
+                        <h3 id="savingsRate">0%</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container card">
+                <h3>Análisis de Flujo</h3>
+                <canvas id="mainChart"></canvas>
+            </div>
+            
+            <div class="chart-container card">
+                <h3>Gastos por Categoría</h3>
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </section>
+
+        <section id="transactions">
+            <h2>Movimientos</h2>
+            <div class="filter-bar">
+                <input type="text" id="searchTrans" placeholder="Buscar concepto...">
+                <div class="action-buttons">
+                    <button class="btn-icon" onclick="exportToCSV()" title="Exportar Excel">
+                        <span class="material-icons-round">table_view</span>
+                    </button>
+                    <button class="btn-icon" onclick="exportToPDF()" title="Exportar PDF">
+                        <span class="material-icons-round">picture_as_pdf</span>
+                    </button>
+                </div>
+            </div>
+            <ul id="transactionList" class="transaction-list">
+                </ul>
+        </section>
+
+        <section id="add-entry">
+            <h2>Nuevo Movimiento</h2>
+            <form id="transactionForm">
+                
+                <div class="form-group">
+                    <label>Tipo de Movimiento</label>
+                    <div class="type-selector">
+                        <input type="radio" name="type" id="t-income" value="income" checked>
+                        <label for="t-income" class="radio-label income">Ingreso</label>
+                        
+                        <input type="radio" name="type" id="t-expense" value="expense">
+                        <label for="t-expense" class="radio-label expense">Gasto</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Moneda</label>
+                    <div class="type-selector">
+                        <input type="radio" name="currency" id="curr-crc" value="CRC" checked>
+                        <label for="curr-crc" class="radio-label">₡ Colones</label>
+                        
+                        <input type="radio" name="currency" id="curr-usd" value="USD">
+                        <label for="curr-usd" class="radio-label">$ Dólares</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Monto</label>
+                    <input type="number" id="amount" step="0.01" required placeholder="0.00">
+                </div>
+
+                <div class="form-group">
+                    <label>Categoría</label>
+                    <select id="category">
+                        <option value="salario">Salario / Ventas</option>
+                        <option value="vivienda">Vivienda / Alquiler</option>
+                        <option value="comida">Alimentación</option>
+                        <option value="transporte">Transporte / Gasolina</option>
+                        <option value="servicios">Servicios (Luz/Agua/Internet)</option>
+                        <option value="deudas">Deudas / Préstamos</option>
+                        <option value="hormiga">Gastos Hormiga</option>
+                        <option value="entretenimiento">Entretenimiento</option>
+                        <option value="salud">Salud / Seguros</option>
+                        <option value="inversion">Inversión</option>
+                        <option value="otros">Otros</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Descripción</label>
+                    <input type="text" id="description" placeholder="Ej: Supermercado semanal">
+                </div>
+
+                <div class="form-group">
+                    <label>Cuenta de Origen/Destino</label>
+                    <select id="account">
+                        <option value="efectivo">Efectivo</option>
+                        <option value="banco">Cuenta Bancaria</option>
+                        <option value="tarjeta">Tarjeta de Crédito</option>
+                        <option value="wallet">Sinpe / Wallet</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-primary">Guardar Transacción</button>
+            </form>
+        </section>
+
+        <section id="goals">
+            <h2>Mis Metas</h2>
+            <div class="card">
+                <h3>Nueva Meta</h3>
+                <form id="goalForm">
+                    <div class="form-group">
+                        <input type="text" id="goalName" placeholder="Nombre (Ej: Aguinaldo/Viaje)" required>
+                    </div>
+                    <div class="row">
+                        <input type="number" id="goalTarget" placeholder="Meta ($)" required>
+                        <input type="number" id="goalCurrent" placeholder="Ya tengo ($)" required>
+                    </div>
+                    <button type="submit" class="btn-primary" style="margin-top:10px;">Crear Meta</button>
+                </form>
+            </div>
+            <div id="goalsList" class="goals-grid">
+                </div>
+        </section>
+
+        <section id="settings">
+            <h2>Ajustes</h2>
+            
+            <div class="card">
+                <h3>Configuración Financiera</h3>
+                <div class="form-group">
+                    <label>Tipo de Cambio (1 USD = ? CRC)</label>
+                    <div class="row">
+                        <input type="number" id="exchangeRateInput" placeholder="Ej: 515">
+                        <button class="btn-primary" style="width: auto;" onclick="saveExchangeRate()">Guardar</button>
+                    </div>
+                    <small style="color: var(--text-muted);">Define el valor para unificar tus reportes.</small>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Apariencia</h3>
+                <p>Cambia entre modo claro y oscuro.</p>
+                <button class="btn-primary" onclick="toggleTheme()">Cambiar Tema 🌗</button>
+            </div>
+            
+            <div class="card" style="border: 1px solid var(--danger);">
+                <h3 style="color: var(--danger);">Zona de Peligro</h3>
+                <p>Esta acción borrará todas las transacciones, metas y configuraciones. No se puede deshacer.</p>
+                <button class="btn-danger" onclick="clearAllData()">🗑️ BORRAR TODOS LOS DATOS</button>
+            </div>
+        </section>
+
+    </main>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="showSection('dashboard')">
+            <span class="material-icons-round">dashboard</span>
+            <span>Inicio</span>
+        </button>
+        <button class="nav-item" onclick="showSection('transactions')">
+            <span class="material-icons-round">list</span>
+            <span>Historial</span>
+        </button>
+        <button class="nav-fab" onclick="showSection('add-entry')">
+            <span class="material-icons-round">add</span>
+        </button>
+        <button class="nav-item" onclick="showSection('goals')">
+            <span class="material-icons-round">flag</span>
+            <span>Metas</span>
+        </button>
+        <button class="nav-item" onclick="showSection('settings')">
+            <span class="material-icons-round">settings</span>
+            <span>Ajustes</span>
+        </button>
+    </nav>
+
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js')
+            .then(() => console.log('Service Worker Registrado'));
+        }
+    </script>
+</body>
+</html>
